@@ -6,6 +6,10 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 DATA_PATH = os.path.join(PROJECT_ROOT, "data", "movies.json")
 STOPWORDS_PATH = os.path.join(PROJECT_ROOT, "data", "stopwords.txt")
 
+CACHE_DIR = os.path.join(PROJECT_ROOT, "cache")
+INDEX_PATH = os.path.join(CACHE_DIR, "index.pkl")
+DOCMAP_PATH = os.path.join(CACHE_DIR, "docmap.pkl")
+
 # Variables for the search functionality
 DEFAULT_LIMIT = 5
 
