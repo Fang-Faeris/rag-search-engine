@@ -14,7 +14,7 @@ def main() -> None:
 
     match args.command:
         case "search":
-            # print the search query here
+            """print the search query here"""
             print(f"Searching for: {args.query}")
             results = search_command(args.query)
             for i, movie in enumerate(results, start=1):
