@@ -1,6 +1,7 @@
 import os
 import pickle
 import string
+from collections import defaultdict
 
 from nltk.stem import PorterStemmer
 
@@ -9,6 +10,7 @@ from .search_utils import (
     DEFAULT_LIMIT,
     DOCMAP_PATH,
     INDEX_PATH,
+    Movie,
     load_movies,
     load_stopwords,
 )
@@ -18,8 +20,8 @@ STEMMER = PorterStemmer()
 
 class InvertedIndex:
     def __init__(self) -> None:
-        self.index: dict[str, set[int]] = {}
-        self.docmap: dict[int, dict] = {}
+        self.index = defaultdict(set)
+        self.docmap: dict[int, Movie] = {}
 
     def __add_document(self, doc_id: int, text: str) -> None:
         tokens = tokenize_text(text)
@@ -36,39 +38,44 @@ class InvertedIndex:
         for movie in movies:
             doc_id = movie["id"]
             self.docmap[doc_id] = movie
-            self.__add_document(doc_id, f"{movie["title"] } {movie["description"]}")
+            self.__add_document(doc_id, f"{movie['title']} {movie['description']}")
 
-    def save(self, ) -> None:
+    def save(self) -> None:
         os.makedirs(CACHE_DIR, exist_ok=True)
         with open(INDEX_PATH, "wb") as file:
             pickle.dump(self.index, file)
         with open(DOCMAP_PATH, "wb") as file:
             pickle.dump(self.docmap, file)
 
+    def load(self) -> None:
+        with open(INDEX_PATH, "rb") as file:
+            self.index = pickle.load(file)
+        with open(DOCMAP_PATH, "rb") as file:
+            self.docmap = pickle.load(file)
+
 def build_command() -> None:
     index = InvertedIndex()
     index.build()
     index.save()
 
-    docs = index.get_documents("merida")
-    print(f"First document for token 'merida' = {docs[0]}")
-
 def search_command(query: str, limit: int = DEFAULT_LIMIT) -> list[dict]:
-    movies = load_movies()
+    try:
+        index = InvertedIndex()
+        index.load()
+    except FileNotFoundError:
+        print("Inverted index not found. Please run the 'build' command first.")
+        sys.exit(1)
     query_tokens = tokenize_text(query)  # tokenize once, outside the loop
-    results = []
-    for movie in movies:
-        title_tokens = tokenize_text(movie["title"])
-        if has_matching_token(query_tokens, title_tokens):
-            results.append(movie)
+    seen, results = set(), []
+    for query_token in query_tokens:
+        for doc_id in index.get_documents(query_token):
+            if doc_id in seen:
+                continue
+            seen.add(doc_id)
+            results.append(index.docmap[doc_id])
             if len(results) >= limit:
-                break
+                return results
     return results
-
-
-def has_matching_token(query_tokens: list[str], title_tokens: list[str]) -> bool:
-    """Check whether any token from the query matches any title token"""
-    return any(q == t for q in query_tokens for t in title_tokens)
 
 def preprocess_text(text: str) -> str:
     """Preprocess the text by converting it to lowercase and removing punctuation"""

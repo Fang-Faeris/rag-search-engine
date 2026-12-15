@@ -1,5 +1,11 @@
 import json
 import os
+from typing import TypedDict
+
+class Movie(TypedDict):
+    id: int
+    title: str
+    description: str
 
 # Movie File Path
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
