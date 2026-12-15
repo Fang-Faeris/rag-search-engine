@@ -1,8 +1,11 @@
 import string
 
+from nltk.stem import PorterStemmer
+
 from .search_utils import DEFAULT_LIMIT, load_movies, load_stopwords
 
 PUNCTUATION_TABLE = str.maketrans("", "", string.punctuation)
+STEMMER = PorterStemmer()
 
 def search_command(query: str, limit: int = DEFAULT_LIMIT) -> list[dict]:
     movies = load_movies()
@@ -18,7 +21,8 @@ def search_command(query: str, limit: int = DEFAULT_LIMIT) -> list[dict]:
 
 
 def has_matching_token(query_tokens: list[str], title_tokens: list[str]) -> bool:
-    return any(q in t for q in query_tokens for t in title_tokens)
+    """Check whether any token from the query matches any title token"""
+    return any(q == t for q in query_tokens for t in title_tokens)
 
 def preprocess_text(text: str) -> str:
     """Preprocess the text by converting it to lowercase and removing punctuation"""
@@ -29,7 +33,9 @@ def preprocess_text(text: str) -> str:
 STOPWORDS = {preprocess_text(word) for word in load_stopwords()}
 
 def tokenize_text(text: str) -> list[str]:
-    """Split the text into tokens (words) after preprocessing"""
+    """Normalize, tokenize, remove stopwords, and stem text."""
     preprocessed_text = preprocess_text(text)
     tokens = preprocessed_text.split()
-    return [token for token in tokens if token not in STOPWORDS]
+    filtered_tokens = [token for token in tokens if token not in STOPWORDS]
+    stemmed_tokens = [STEMMER.stem(token) for token in filtered_tokens]
+    return stemmed_tokens
