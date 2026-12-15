@@ -1,4 +1,7 @@
 from .search_utils import load_movies, DEFAULT_LIMIT
+import string
+
+PUNCTUATION_TABLE = str.maketrans("", "", string.punctuation)
 
 def search_command(query: str, limit: int = DEFAULT_LIMIT):
     movies = load_movies()
@@ -14,6 +17,7 @@ def search_command(query: str, limit: int = DEFAULT_LIMIT):
     return results
 
 def preprocess_text(text: str) -> str:
-    """Preprocess the text by converting it to lowercase"""
+    """Preprocess the text by converting it to lowercase and removing punctuation"""
     text = text.lower()
+    text = text.translate(PUNCTUATION_TABLE)
     return text
