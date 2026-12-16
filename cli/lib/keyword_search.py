@@ -1,7 +1,8 @@
 import os
 import pickle
 import string
-from collections import defaultdict
+from collections import Counter, defaultdict
+import sys
 
 from nltk.stem import PorterStemmer
 
@@ -10,6 +11,7 @@ from .search_utils import (
     DEFAULT_LIMIT,
     DOCMAP_PATH,
     INDEX_PATH,
+    TERM_FREQ_PATH,
     Movie,
     load_movies,
     load_stopwords,
@@ -22,6 +24,7 @@ class InvertedIndex:
     def __init__(self) -> None:
         self.index = defaultdict(set)
         self.docmap: dict[int, Movie] = {}
+        self.term_frequencies: dict[int, Counter[str]] = defaultdict(Counter)
 
     def __add_document(self, doc_id: int, text: str) -> None:
         tokens = tokenize_text(text)
@@ -29,6 +32,7 @@ class InvertedIndex:
             if token not in self.index:
                 self.index[token] = set()
             self.index[token].add(doc_id)
+            self.term_frequencies[doc_id][token] +=1
 
     def get_documents(self, term: str) -> list[int]:
         return sorted(self.index.get(term, []))
@@ -46,12 +50,19 @@ class InvertedIndex:
             pickle.dump(self.index, file)
         with open(DOCMAP_PATH, "wb") as file:
             pickle.dump(self.docmap, file)
+        with open(TERM_FREQ_PATH, "wb") as file:
+            pickle.dump(self.term_frequencies, file)
 
     def load(self) -> None:
         with open(INDEX_PATH, "rb") as file:
             self.index = pickle.load(file)
         with open(DOCMAP_PATH, "rb") as file:
             self.docmap = pickle.load(file)
+        with open(TERM_FREQ_PATH, "rb") as file:
+            self.term_frequencies = pickle.load(file)
+
+    def get_tf(self, doc_id: int, term: str) -> int:
+        return self.term_frequencies.get(doc_id, {}).get(term, 0)
 
 def build_command() -> None:
     index = InvertedIndex()
@@ -92,3 +103,17 @@ def tokenize_text(text: str) -> list[str]:
     filtered_tokens = [token for token in tokens if token not in STOPWORDS]
     stemmed_tokens = [STEMMER.stem(token) for token in filtered_tokens]
     return stemmed_tokens
+
+def tokenize_term(term: str) -> str:
+    """Tokenize a single term."""
+    tokens = tokenize_text(term)
+    if len(tokens) != 1:
+        raise ValueError(f"Expected a single token, but got {len(tokens)} tokens.")
+    return tokens[0]
+
+def tf_command(doc_id: int, term: str) -> int:
+    """Get the term frequency of a specific term in a specific document."""
+    token = tokenize_term(term)
+    index = InvertedIndex()
+    index.load()
+    return index.get_tf(doc_id, token)

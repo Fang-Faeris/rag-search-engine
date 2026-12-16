@@ -15,6 +15,7 @@ STOPWORDS_PATH = os.path.join(PROJECT_ROOT, "data", "stopwords.txt")
 CACHE_DIR = os.path.join(PROJECT_ROOT, "cache")
 INDEX_PATH = os.path.join(CACHE_DIR, "index.pkl")
 DOCMAP_PATH = os.path.join(CACHE_DIR, "docmap.pkl")
+TERM_FREQ_PATH = os.path.join(CACHE_DIR, "term_frequencies.pkl")
 
 # Variables for the search functionality
 DEFAULT_LIMIT = 5

@@ -1,6 +1,6 @@
 import argparse
 
-from lib.keyword_search import search_command, build_command
+from lib.keyword_search import search_command, build_command, tf_command
 
 
 def main() -> None:
@@ -11,6 +11,9 @@ def main() -> None:
     search_parser.add_argument("query", type=str, help="Search query")
 
     subparsers.add_parser("build", help="Build the inverted index")
+    tf_parser = subparsers.add_parser("tf", help="Get term frequency for a specific document and term")
+    tf_parser.add_argument("doc_id", type=int, help="Document ID")
+    tf_parser.add_argument("term", type=str, help="Term to get frequency for")
 
     args = parser.parse_args()
 
@@ -24,6 +27,9 @@ def main() -> None:
             print("Building the inverted index...")
             build_command()
             print("Inverted index built successfully.")
+        case "tf":
+            tf = tf_command(args.doc_id, args.term)
+            print(f"Term frequency of '{args.term}' in document {args.doc_id}: {tf}")
         case _:
             parser.print_help()
 
