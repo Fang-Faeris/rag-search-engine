@@ -1,3 +1,4 @@
+import math
 import os
 import pickle
 import string
@@ -28,11 +29,9 @@ class InvertedIndex:
 
     def __add_document(self, doc_id: int, text: str) -> None:
         tokens = tokenize_text(text)
-        for token in tokens:
-            if token not in self.index:
-                self.index[token] = set()
+        for token in set(tokens):
             self.index[token].add(doc_id)
-            self.term_frequencies[doc_id][token] +=1
+        self.term_frequencies[doc_id].update(tokens)
 
     def get_documents(self, term: str) -> list[int]:
         return sorted(self.index.get(term, []))
@@ -63,6 +62,11 @@ class InvertedIndex:
 
     def get_tf(self, doc_id: int, term: str) -> int:
         return self.term_frequencies.get(doc_id, {}).get(term, 0)
+
+    def get_idf(self, term: str) -> float:
+        doc_count = len(self.docmap)
+        term_doc_count = len(self.index.get(term, set()))
+        return math.log((doc_count + 1) / (term_doc_count + 1))
 
 def build_command() -> None:
     index = InvertedIndex()
@@ -117,3 +121,9 @@ def tf_command(doc_id: int, term: str) -> int:
     index = InvertedIndex()
     index.load()
     return index.get_tf(doc_id, token)
+
+def idf_command(term: str) -> float:
+    """Get the inverse document frequency of a specific term."""
+    index = InvertedIndex()
+    index.load()
+    return index.get_idf(tokenize_term(term))
