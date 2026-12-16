@@ -68,6 +68,16 @@ class InvertedIndex:
         term_doc_count = len(self.index.get(term, set()))
         return math.log((doc_count + 1) / (term_doc_count + 1))
 
+    def get_tfidf(self, doc_id: int, term: str) -> float:
+        tf = self.get_tf(doc_id, term)
+        idf = self.get_idf(term)
+        return tf * idf
+
+    def get_bm25_idf(self, term: str) -> float:
+        term_doc_count = len(self.index.get(term, set()))
+        doc_count = len(self.docmap)
+        return math.log((doc_count - term_doc_count + 0.5) / (term_doc_count + 0.5) + 1)
+
 def build_command() -> None:
     index = InvertedIndex()
     index.build()
@@ -127,3 +137,13 @@ def idf_command(term: str) -> float:
     index = InvertedIndex()
     index.load()
     return index.get_idf(tokenize_term(term))
+
+def tfidf_command(doc_id: int, term: str) -> float:
+    index = InvertedIndex()
+    index.load()
+    return index.get_tfidf(doc_id, tokenize_term(term))
+
+def bm25_idf_command(term: str) -> float:
+    index = InvertedIndex()
+    index.load()
+    return index.get_bm25_idf(tokenize_term(term))
