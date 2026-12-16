@@ -12,14 +12,17 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(_
 DATA_PATH = os.path.join(PROJECT_ROOT, "data", "movies.json")
 STOPWORDS_PATH = os.path.join(PROJECT_ROOT, "data", "stopwords.txt")
 
+# Cache Directory and File Paths
 CACHE_DIR = os.path.join(PROJECT_ROOT, "cache")
 INDEX_PATH = os.path.join(CACHE_DIR, "index.pkl")
 DOCMAP_PATH = os.path.join(CACHE_DIR, "docmap.pkl")
 TERM_FREQ_PATH = os.path.join(CACHE_DIR, "term_frequencies.pkl")
+DOC_LENGTHS_PATH = os.path.join(CACHE_DIR, "doc_lengths.pkl")
 
 # Constants
 DEFAULT_LIMIT = 5
 BM25_K1 = 1.5
+BM25_B = 0.75
 
 def load_movies() -> list[dict]:
     """Load the movies from the JSON file."""
