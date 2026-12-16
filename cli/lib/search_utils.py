@@ -17,8 +17,9 @@ INDEX_PATH = os.path.join(CACHE_DIR, "index.pkl")
 DOCMAP_PATH = os.path.join(CACHE_DIR, "docmap.pkl")
 TERM_FREQ_PATH = os.path.join(CACHE_DIR, "term_frequencies.pkl")
 
-# Variables for the search functionality
+# Constants
 DEFAULT_LIMIT = 5
+BM25_K1 = 1.5
 
 def load_movies() -> list[dict]:
     """Load the movies from the JSON file."""

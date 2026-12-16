@@ -13,6 +13,7 @@ from .search_utils import (
     DOCMAP_PATH,
     INDEX_PATH,
     TERM_FREQ_PATH,
+    BM25_K1,
     Movie,
     load_movies,
     load_stopwords,
@@ -77,6 +78,10 @@ class InvertedIndex:
         term_doc_count = len(self.index.get(term, set()))
         doc_count = len(self.docmap)
         return math.log((doc_count - term_doc_count + 0.5) / (term_doc_count + 0.5) + 1)
+
+    def get_bm25_tf(self, doc_id: int, term: str, k1: float = BM25_K1) -> float:
+        tf = self.get_tf(doc_id, term)
+        return (tf * (k1 +1)) / (tf+k1)
 
 def build_command() -> None:
     index = InvertedIndex()
@@ -147,3 +152,8 @@ def bm25_idf_command(term: str) -> float:
     index = InvertedIndex()
     index.load()
     return index.get_bm25_idf(tokenize_term(term))
+
+def bm25_tf_command(doc_id: int, term: str, k1: float = BM25_K1) -> float:
+    index = InvertedIndex()
+    index.load()
+    return index.get_bm25_tf(doc_id, tokenize_term(term), k1)
