@@ -10,7 +10,7 @@ class Movie(TypedDict):
 class SearchResult(TypedDict):
     id: int
     title: str
-    document: str
+    description: str
     score: float
 
 

@@ -120,7 +120,7 @@ class InvertedIndex:
             {
                 "id": doc_id,
                 "title": self.docmap[doc_id]["title"],
-                "document": self.docmap[doc_id]["description"],
+                "description": self.docmap[doc_id]["description"],
                 "score": score,
             }
             for doc_id, score in ranked_docs[:limit]

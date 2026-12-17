@@ -9,7 +9,9 @@ from .search_utils import (
     CACHE_DIR,
     DEFAULT_MODEL_NAME,
     MOVIE_EMBEDDINGS_PATH,
+    DEFAULT_LIMIT,
     Movie,
+    SearchResult,
     load_movies,
 )
 
@@ -52,6 +54,21 @@ class SemanticSearch:
                 return self.embeddings
         return self.build_embeddings(documents)
 
+    def search(self, query: str, limit: int=DEFAULT_LIMIT) -> list[SearchResult]:
+        """Rank documents by cosine similarity to the query embedding."""
+        if self.embeddings is None or self.documents is None:
+            raise ValueError("No embeddings or documents loaded. Call `load_or_create_embeddings` first.")
+        
+        query_embedding = self.generate_embedding(query)
+        
+        results: list[SearchResult] = []
+        for movie, embed in zip(self.documents, self.embeddings, strict=True):
+            score = cosine_similarity(query_embedding, embed)
+            results.append({**movie, "score": score})
+        results.sort(key=lambda result: result["score"], reverse=True)
+        return results[:limit]
+
+
 
 def verify_model() -> None:
     """Verify that the semantic search model loads correctly."""
@@ -79,6 +96,7 @@ def verify_embeddings() -> None:
         f"Embeddings shape: {embeddings.shape[0]} vectors in {embeddings.shape[1]} dimensions"
     )
 
+
 def embed_query_text(query: str) -> None:
     """Generate and display an embedding for a search query."""
     search_instance = SemanticSearch()
@@ -86,3 +104,23 @@ def embed_query_text(query: str) -> None:
     print(f"Query: {query}")
     print(f"First 3 dimensions: {embedding[:3]}")
     print(f"Shape: {embedding.shape}")
+
+def cosine_similarity(vec1: EmbeddingArray, vec2: EmbeddingArray) -> float:
+    """Calculate the cosine similarity between two vectors."""
+    dot_product = np.dot(vec1, vec2)
+    norm1 = np.linalg.norm(vec1)
+    norm2 = np.linalg.norm(vec2)
+
+    if norm1 == 0 or norm2 == 0:
+        return 0.0
+
+    return float(dot_product / (norm1 * norm2))
+
+def semantic_search(query: str, limit: int=DEFAULT_LIMIT) -> None:
+    """Perform a semantic search and display the top-ranked results."""
+    search_instance = SemanticSearch()
+    search_instance.load_or_create_embeddings(load_movies())
+    results = search_instance.search(query, limit)
+    for i, res in enumerate(results, start=1):
+        print(f"{i}. {res['title']} (score: {res['score']:.4f})")
+        print(f"  {res['description'][:100]}...\n")
