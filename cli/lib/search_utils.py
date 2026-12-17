@@ -7,6 +7,13 @@ class Movie(TypedDict):
     title: str
     description: str
 
+class SearchResult(TypedDict):
+    id: int
+    title: str
+    document: str
+    score: float
+
+
 # Movie File Path
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_PATH = os.path.join(PROJECT_ROOT, "data", "movies.json")
@@ -24,7 +31,7 @@ DEFAULT_LIMIT = 5
 BM25_K1 = 1.5
 BM25_B = 0.75
 
-def load_movies() -> list[dict]:
+def load_movies() -> list[Movie]:
     """Load the movies from the JSON file."""
     with open(DATA_PATH, "r") as file:
         data = json.load(file)

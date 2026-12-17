@@ -74,10 +74,10 @@ def main() -> None:
             bm25tf = bm25_tf_command(args.doc_id, args.term, args.k1, args.b)
             print(f"BM25 TF score of '{args.term}' in document '{args.doc_id}': {bm25tf:.2f}")
         case "bm25search":
-            print(f"Searching for: {args.query} using BM25 scoring")
+            print(f"Searching for: {args.query}")
             results = bm25_search_command(args.query, limit=args.limit)
-            for i, (movie, score) in enumerate(results, start=1):
-                print(f"{i}. ({movie['id']}) {movie['title']} - Score: {score:.2f}")
+            for i, res in enumerate(results, start=1):
+                print(f"{i}. ({res['id']}) {res['title']} - Score: {res['score']:.2f}")
         case _:
             parser.print_help()
 
