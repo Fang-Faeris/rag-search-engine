@@ -1,6 +1,11 @@
 import argparse
 
-from lib.semantic_search import verify_model, embed_text, verify_embeddings
+from lib.semantic_search import (
+    verify_model,
+    embed_text,
+    verify_embeddings,
+    embed_query_text,
+)
 
 
 def main() -> None:
@@ -14,6 +19,9 @@ def main() -> None:
 
     subparsers.add_parser("verify-embeddings", help="Verify that the embeddings are loaded")
 
+    embed_query_subparcer = subparsers.add_parser("embed-query", help="Convert search queries into vecotrs")
+    embed_query_subparcer.add_argument("query", type=str, help="Query to convert")
+
     args = parser.parse_args()
 
     match args.command:
@@ -23,6 +31,8 @@ def main() -> None:
             embed_text(args.text)
         case "verify-embeddings":
             verify_embeddings()
+        case "embed-query":
+            embed_query_text(args.query)
         case _:
             parser.print_help()
 
