@@ -16,6 +16,7 @@ from .search_utils import (
     DOC_LENGTHS_PATH,
     BM25_K1,
     BM25_B,
+    DEFAULT_LIMIT,
     Movie,
     load_movies,
     load_stopwords,
@@ -101,6 +102,22 @@ class InvertedIndex:
         total_length = sum(self.doc_lengths.values())
         return total_length / len(self.doc_lengths) if self.doc_lengths else 0.0
 
+    def bm25(self, doc_id: int, term: str) -> float:
+        tf = self.get_bm25_tf(doc_id, term)
+        idf = self.get_bm25_idf(term)
+        return tf * idf
+
+    def bm25_search(self, query: str, limit: int = DEFAULT_LIMIT) -> list[tuple[Movie, float]]:
+        query_tokens = tokenize_text(query)
+        scores = defaultdict(float)
+
+        for token in query_tokens:
+            for doc_id in self.get_documents(token):
+                scores[doc_id] += self.bm25(doc_id, token)
+
+        ranked_docs = sorted(scores.items(), key=lambda x: x[1], reverse=True)
+        return [(self.docmap[doc_id], score) for doc_id, score in ranked_docs[:limit]]
+
 def build_command() -> None:
     index = InvertedIndex()
     index.build()
@@ -175,3 +192,8 @@ def bm25_tf_command(doc_id: int, term: str, k1: float = BM25_K1, b: float = BM25
     index = InvertedIndex()
     index.load()
     return index.get_bm25_tf(doc_id, tokenize_term(term), k1, b)
+
+def bm25_search_command(query: str, limit: int = DEFAULT_LIMIT) -> list[tuple[Movie, float]]:
+    index = InvertedIndex()
+    index.load()
+    return index.bm25_search(query, limit)
