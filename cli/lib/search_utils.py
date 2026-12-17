@@ -25,6 +25,7 @@ INDEX_PATH = os.path.join(CACHE_DIR, "index.pkl")
 DOCMAP_PATH = os.path.join(CACHE_DIR, "docmap.pkl")
 TERM_FREQ_PATH = os.path.join(CACHE_DIR, "term_frequencies.pkl")
 DOC_LENGTHS_PATH = os.path.join(CACHE_DIR, "doc_lengths.pkl")
+MOVIE_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "movie_embeddings.npy")
 
 # Constants
 DEFAULT_LIMIT = 5

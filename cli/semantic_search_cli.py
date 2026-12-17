@@ -1,6 +1,6 @@
 import argparse
 
-from lib.semantic_search import verify_model, embed_text
+from lib.semantic_search import verify_model, embed_text, verify_embeddings
 
 
 def main() -> None:
@@ -12,6 +12,8 @@ def main() -> None:
     single_embed_text_subparser = subparsers.add_parser("embed-text", help="Generate an embedding for a single text")
     single_embed_text_subparser.add_argument("text", type=str, help="Text to embed")
 
+    subparsers.add_parser("verify-embeddings", help="Verify that the embeddings are loaded")
+
     args = parser.parse_args()
 
     match args.command:
@@ -19,6 +21,8 @@ def main() -> None:
             verify_model()
         case "embed-text":
             embed_text(args.text)
+        case "verify-embeddings":
+            verify_embeddings()
         case _:
             parser.print_help()
 
