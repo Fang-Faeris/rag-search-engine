@@ -42,11 +42,14 @@ def main() -> None:
     bm25_tf_parser.add_argument("k1", type=float, nargs="?", default=BM25_K1, help="Tunable BM25 K1 parameter")
     bm25_tf_parser.add_argument("b", type=float, nargs="?", default=BM25_B, help="Tunable BM25 B parameter")
 
-    bm25search_parser = subparsers.add_parser("bm25search", help="Search movies using full BM25 scoring")
-    bm25search_parser.add_argument("query", type=str, help="Search query")
-    bm25search_parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Limit the number of results returned")
+    bm25_search_parser = subparsers.add_parser("bm25search", help="Search movies using full BM25 scoring")
+    bm25_search_parser.add_argument("query", type=str, help="Search query")
+    bm25_search_parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Limit the number of results returned")
 
     args = parser.parse_args()
+
+    if args.command == "bm25search" and args.limit < 0:
+        bm25_search_parser.error ("--limit must be 0 or greater")
 
     match args.command:
         case "search":
