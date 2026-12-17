@@ -30,6 +30,7 @@ DOC_LENGTHS_PATH = os.path.join(CACHE_DIR, "doc_lengths.pkl")
 DEFAULT_LIMIT = 5
 BM25_K1 = 1.5
 BM25_B = 0.75
+DEFAULT_MODEL_NAME = "all-MiniLM-L6-v2"
 
 def load_movies() -> list[Movie]:
     """Load the movies from the JSON file."""
