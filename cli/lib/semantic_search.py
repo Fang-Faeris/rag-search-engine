@@ -11,6 +11,7 @@ from .search_utils import (
     MOVIE_EMBEDDINGS_PATH,
     DEFAULT_LIMIT,
     DEFAULT_CHUNK_SIZE,
+    DEFAULT_CHUNK_OVERLAP,
     Movie,
     SearchResult,
     load_movies,
@@ -129,28 +130,38 @@ def semantic_search(query: str, limit: int=DEFAULT_LIMIT) -> None:
         print(f"  {res['description'][:100]}...\n")
 
 
-def chunk_text(
-    text: str, chunk_size: int = DEFAULT_CHUNK_SIZE
+def fixed_size_chunking(
+    text: str,
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
+    overlap: int = DEFAULT_CHUNK_OVERLAP,
 ) -> list[str]:
     """Split text into fixed-size chunks based on word count."""
     if chunk_size <= 0:
         raise ValueError("Chunk size must be greater than zero.")
+
+    if overlap < 0 or overlap >= chunk_size:
+        raise ValueError("Overlap must be nonnegative and less than chunk size.")
     
     words = text.split()
     chunks: list[str] = []
     
-    for i in range(0, len(words), chunk_size):
-        section = words[i:i + chunk_size]
-        chunks.append(" ".join(section))
+    for start in range(0, len(words), chunk_size - overlap):
+        end = start + chunk_size
+        chunks.append(" ".join(words[start:end]))
+
+        if end >= len(words):
+            break
     
     return chunks
 
 
 def chunk_command(
-    text: str, chunk_size: int = DEFAULT_CHUNK_SIZE
+    text: str,
+    chunk_size: int = DEFAULT_CHUNK_SIZE,
+    overlap: int = DEFAULT_CHUNK_OVERLAP,
 ) -> None:
     """Split text into chunks and display the results."""
-    chunked_text = chunk_text(text, chunk_size)
+    chunked_text = fixed_size_chunking(text, chunk_size, overlap)
     print(f"Chunking {len(text)} characters")
     for i, chunk in enumerate(chunked_text, start=1):
         print(f"{i}. {chunk}")

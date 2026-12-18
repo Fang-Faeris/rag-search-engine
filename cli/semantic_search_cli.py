@@ -2,7 +2,8 @@ import argparse
 
 from lib.search_utils import (
     DEFAULT_CHUNK_SIZE,
-    DEFAULT_LIMIT
+    DEFAULT_LIMIT,
+    DEFAULT_CHUNK_OVERLAP,
 )
 from lib.semantic_search import (
     verify_model,
@@ -32,9 +33,10 @@ def main() -> None:
     search_parser.add_argument("query", type=str, help="Search query")
     search_parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Limit the number of results returned")
 
-    chunk_parser = subparsers.add_parser("chunk", help="Split long text into smaller pieces for embedding")
+    chunk_parser = subparsers.add_parser("chunk", help="Split text into fixed-sized chunks with optional overlap")
     chunk_parser.add_argument("text", type=str, help="Text to chunk")
     chunk_parser.add_argument("--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE, help="Number of words per chunk")
+    chunk_parser.add_argument("--overlap", type=int, default=DEFAULT_CHUNK_OVERLAP, help="Number of words to overlap between chunks")
 
     args = parser.parse_args()
 
@@ -50,7 +52,7 @@ def main() -> None:
         case "search":
             semantic_search(args.query, args.limit)
         case "chunk":
-            chunk_command(args.text, args.chunk_size)
+            chunk_command(args.text, args.chunk_size, args.overlap)
         case _:
             parser.print_help()
 
