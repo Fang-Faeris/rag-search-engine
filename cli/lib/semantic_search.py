@@ -318,8 +318,11 @@ def semantic_chunking(
     overlap: int = DEFAULT_CHUNK_OVERLAP,
 ) -> list[str]:
     """Split text into overlapping chunks based on sentence boundaries."""
-    parts = re.split(r"(?<=[.!?])\s+", text.strip())
-    sentences = [s for s in parts if s]
+    text = text.strip()
+    if not text:
+        return []
+    parts = re.split(r"(?<=[.!?])\s+", text)
+    sentences = [s.strip() for s in parts if s.strip()]
     return _create_chunks(sentences, max_chunk_size, overlap)
 
 
