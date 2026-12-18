@@ -10,6 +10,7 @@ from .search_utils import (
     DEFAULT_MODEL_NAME,
     MOVIE_EMBEDDINGS_PATH,
     DEFAULT_LIMIT,
+    DEFAULT_CHUNK_SIZE,
     Movie,
     SearchResult,
     load_movies,
@@ -31,7 +32,7 @@ class SemanticSearch:
         return self.model.encode([text])[0]
 
     def _set_documents(self, documents: list[Movie]) -> None:
-        """	Store documents and create a lookup map by document ID."""
+        """Store documents and create a lookup map by document ID."""
         self.documents = documents
         self.document_map = {doc["id"]: doc for doc in documents}
 
@@ -87,7 +88,7 @@ def embed_text(text: str) -> None:
 
 
 def verify_embeddings() -> None:
-    """	Verify the number and dimensions of document embeddings."""
+    """Verify the number and dimensions of document embeddings."""
     search_instance = SemanticSearch()
     documents = load_movies()
     embeddings = search_instance.load_or_create_embeddings(documents)
@@ -105,6 +106,7 @@ def embed_query_text(query: str) -> None:
     print(f"First 3 dimensions: {embedding[:3]}")
     print(f"Shape: {embedding.shape}")
 
+
 def cosine_similarity(vec1: EmbeddingArray, vec2: EmbeddingArray) -> float:
     """Calculate the cosine similarity between two vectors."""
     dot_product = np.dot(vec1, vec2)
@@ -116,6 +118,7 @@ def cosine_similarity(vec1: EmbeddingArray, vec2: EmbeddingArray) -> float:
 
     return float(dot_product / (norm1 * norm2))
 
+
 def semantic_search(query: str, limit: int=DEFAULT_LIMIT) -> None:
     """Perform a semantic search and display the top-ranked results."""
     search_instance = SemanticSearch()
@@ -124,3 +127,30 @@ def semantic_search(query: str, limit: int=DEFAULT_LIMIT) -> None:
     for i, res in enumerate(results, start=1):
         print(f"{i}. {res['title']} (score: {res['score']:.4f})")
         print(f"  {res['description'][:100]}...\n")
+
+
+def chunk_text(
+    text: str, chunk_size: int = DEFAULT_CHUNK_SIZE
+) -> list[str]:
+    """Split text into fixed-size chunks based on word count."""
+    if chunk_size <= 0:
+        raise ValueError("Chunk size must be greater than zero.")
+    
+    words = text.split()
+    chunks: list[str] = []
+    
+    for i in range(0, len(words), chunk_size):
+        section = words[i:i + chunk_size]
+        chunks.append(" ".join(section))
+    
+    return chunks
+
+
+def chunk_command(
+    text: str, chunk_size: int = DEFAULT_CHUNK_SIZE
+) -> None:
+    """Split text into chunks and display the results."""
+    chunked_text = chunk_text(text, chunk_size)
+    print(f"Chunking {len(text)} characters")
+    for i, chunk in enumerate(chunked_text, start=1):
+        print(f"{i}. {chunk}")

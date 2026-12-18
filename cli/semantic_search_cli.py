@@ -1,12 +1,16 @@
 import argparse
 
+from lib.search_utils import (
+    DEFAULT_CHUNK_SIZE,
+    DEFAULT_LIMIT
+)
 from lib.semantic_search import (
     verify_model,
     embed_text,
     verify_embeddings,
     embed_query_text,
-    DEFAULT_LIMIT,
     semantic_search,
+    chunk_command,
 )
 
 
@@ -24,9 +28,13 @@ def main() -> None:
     embed_query_parser = subparsers.add_parser("embed-query", help="Convert search queries into vecotrs")
     embed_query_parser.add_argument("query", type=str, help="Query to convert")
 
-    search_parser = subparsers.add_parser("search", help="Perform a semantic search and display the top-ranked results.")
+    search_parser = subparsers.add_parser("search", help="Perform a semantic search and display the top-ranked results")
     search_parser.add_argument("query", type=str, help="Search query")
     search_parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT, help="Limit the number of results returned")
+
+    chunk_parser = subparsers.add_parser("chunk", help="Split long text into smaller pieces for embedding")
+    chunk_parser.add_argument("text", type=str, help="Text to chunk")
+    chunk_parser.add_argument("--chunk-size", type=int, default=DEFAULT_CHUNK_SIZE, help="Number of words per chunk")
 
     args = parser.parse_args()
 
@@ -41,6 +49,8 @@ def main() -> None:
             embed_query_text(args.query)
         case "search":
             semantic_search(args.query, args.limit)
+        case "chunk":
+            chunk_command(args.text, args.chunk_size)
         case _:
             parser.print_help()
 
