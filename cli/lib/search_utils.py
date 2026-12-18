@@ -18,6 +18,12 @@ class ChunkMetadata(TypedDict):
     total_chunks: int
 
 
+class ChunkScore(TypedDict):
+    chunk_idx: int
+    movie_idx: int
+    score: float
+
+
 # Movie File Path
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DATA_PATH = os.path.join(PROJECT_ROOT, "data", "movies.json")
@@ -47,6 +53,7 @@ DEFAULT_MODEL_NAME = "all-MiniLM-L6-v2"
 DEFAULT_CHUNK_SIZE = 200
 DEFAULT_CHUNK_OVERLAP = 0
 DEFAULT_MAX_CHUNK_SIZE = 4
+DEFAULT_CHUNK_SEARCH_LIMIT = 10
 
 # Chunk Embedding Constants
 EMBEDDING_CHUNK_SIZE = 4

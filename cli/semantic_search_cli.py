@@ -11,6 +11,7 @@ from lib.semantic_search import (
     embed_chunks_command,
     embed_query_text,
     embed_text,
+    search_chunked_command,
     semantic_chunk_command,
     semantic_search,
     verify_embeddings,
@@ -91,6 +92,22 @@ def main() -> None:
         help="Generate embeddings for document chunks",
     )
 
+    search_chunked_parser = subparsers.add_parser(
+        "search-chunked",
+        help="Perform a chunked semantic search and display ranked movies",
+    )
+    search_chunked_parser.add_argument(
+        "query",
+        type=str,
+        help="Search query",
+    )
+    search_chunked_parser.add_argument(
+        "--limit",
+        type=int,
+        default=DEFAULT_LIMIT,
+        help="Limit the number of results returned",
+    )
+
     args = parser.parse_args()
 
     match args.command:
@@ -110,6 +127,8 @@ def main() -> None:
             semantic_chunk_command(args.text, args.max_chunk_size, args.overlap)
         case "embed-chunks":
             embed_chunks_command()
+        case "search-chunked":
+            search_chunked_command(args.query, args.limit)
         case _:
             parser.print_help()
 
