@@ -1,4 +1,6 @@
+import json
 import os
+import re
 from typing import Any
 
 import numpy as np
@@ -7,17 +9,25 @@ from sentence_transformers import SentenceTransformer
 
 from .search_utils import (
     CACHE_DIR,
-    DEFAULT_MODEL_NAME,
-    MOVIE_EMBEDDINGS_PATH,
-    DEFAULT_LIMIT,
-    DEFAULT_CHUNK_SIZE,
+    CHUNK_EMBEDDINGS_PATH,
+    CHUNK_METADATA_PATH,
+    ChunkMetadata,
+    EMBEDDING_CHUNK_OVERLAP,
+    EMBEDDING_CHUNK_SIZE,
     DEFAULT_CHUNK_OVERLAP,
+    DEFAULT_CHUNK_SIZE,
+    DEFAULT_LIMIT,
+    DEFAULT_MAX_CHUNK_SIZE,
+    DEFAULT_MODEL_NAME,
     Movie,
+    MOVIE_EMBEDDINGS_PATH,
     SearchResult,
     load_movies,
 )
 
+
 EmbeddingArray = NDArray[Any]
+
 
 class SemanticSearch:
     def __init__(self, model_name: str = DEFAULT_MODEL_NAME) -> None:
@@ -56,7 +66,7 @@ class SemanticSearch:
                 return self.embeddings
         return self.build_embeddings(documents)
 
-    def search(self, query: str, limit: int=DEFAULT_LIMIT) -> list[SearchResult]:
+    def search(self, query: str, limit: int = DEFAULT_LIMIT) -> list[SearchResult]:
         """Rank documents by cosine similarity to the query embedding."""
         if self.embeddings is None or self.documents is None:
             raise ValueError("No embeddings or documents loaded. Call `load_or_create_embeddings` first.")
@@ -70,6 +80,75 @@ class SemanticSearch:
         results.sort(key=lambda result: result["score"], reverse=True)
         return results[:limit]
 
+
+class ChunkedSemanticSearch(SemanticSearch):
+    def __init__(self, model_name: str = DEFAULT_MODEL_NAME) -> None:
+        super().__init__(model_name)
+        self.chunk_embeddings: EmbeddingArray | None = None
+        self.chunk_metadata: list[ChunkMetadata] | None = None
+
+    def build_chunk_embeddings(
+        self, documents: list[Movie]
+    ) -> EmbeddingArray:
+        """Generate and cache embeddings for document chunks."""
+        self._set_documents(documents)
+        chunks: list[str] = []
+        chunks_metadata: list[ChunkMetadata] = []
+
+        for movie_idx, doc in enumerate(documents):
+            description = doc["description"]
+            if not description.strip():
+                continue
+            doc_chunks = semantic_chunking(
+                description,
+                EMBEDDING_CHUNK_SIZE,
+                EMBEDDING_CHUNK_OVERLAP,
+            )
+
+            for chunk_idx, chunk in enumerate(doc_chunks):
+                chunks.append(chunk)
+                chunks_metadata.append(
+                    {
+                        "movie_idx": movie_idx,
+                        "chunk_idx": chunk_idx,
+                        "total_chunks": len(doc_chunks),
+                    }
+                )
+
+        self.chunk_embeddings = self.model.encode(chunks, show_progress_bar=True)
+        os.makedirs(CACHE_DIR, exist_ok=True)
+        np.save(CHUNK_EMBEDDINGS_PATH, self.chunk_embeddings)
+
+        self.chunk_metadata = chunks_metadata
+        with open(CHUNK_METADATA_PATH, "w", encoding="utf-8") as file:
+            json.dump(
+                {
+                    "chunks": chunks_metadata,
+                    "total_chunks": len(chunks)
+                },
+                file,
+                indent=2
+                )
+
+        return self.chunk_embeddings
+
+    def load_or_create_chunk_embeddings(
+        self, documents: list[Movie]
+    ) -> EmbeddingArray:
+        """Load cached chunk embeddings or generate them if necessary."""
+        self._set_documents(documents)
+        if (
+            os.path.exists(CHUNK_EMBEDDINGS_PATH)
+            and os.path.exists(CHUNK_METADATA_PATH)
+        ):
+            self.chunk_embeddings = np.load(CHUNK_EMBEDDINGS_PATH)
+            with open(CHUNK_METADATA_PATH, "r", encoding="utf-8") as file:
+                self.chunk_metadata = json.load(file)["chunks"]
+            
+            if len(self.chunk_embeddings) == len(self.chunk_metadata):
+                return self.chunk_embeddings
+
+        return self.build_chunk_embeddings(documents)
 
 
 def verify_model() -> None:
@@ -120,7 +199,7 @@ def cosine_similarity(vec1: EmbeddingArray, vec2: EmbeddingArray) -> float:
     return float(dot_product / (norm1 * norm2))
 
 
-def semantic_search(query: str, limit: int=DEFAULT_LIMIT) -> None:
+def semantic_search(query: str, limit: int = DEFAULT_LIMIT) -> None:
     """Perform a semantic search and display the top-ranked results."""
     search_instance = SemanticSearch()
     search_instance.load_or_create_embeddings(load_movies())
@@ -130,29 +209,37 @@ def semantic_search(query: str, limit: int=DEFAULT_LIMIT) -> None:
         print(f"  {res['description'][:100]}...\n")
 
 
+def _create_chunks(
+    units: list[str],
+    chunk_size: int,
+    overlap: int = DEFAULT_CHUNK_OVERLAP,
+) -> list[str]:
+    """Group text units into chunks with optional overlap."""
+    if chunk_size <= 0:
+        raise ValueError("Chunk size must be greater than zero.")
+    
+    if overlap < 0 or overlap >= chunk_size:
+        raise ValueError("Overlap must be nonnegative and less than chunk size.")
+    
+    chunks: list[str] = []
+    for start in range(0, len(units), chunk_size - overlap):
+        end = start + chunk_size
+        chunks.append(" ".join(units[start:end]))
+        
+        if end >= len(units):
+            break
+
+    return chunks
+
+
 def fixed_size_chunking(
     text: str,
     chunk_size: int = DEFAULT_CHUNK_SIZE,
     overlap: int = DEFAULT_CHUNK_OVERLAP,
 ) -> list[str]:
     """Split text into fixed-size chunks based on word count."""
-    if chunk_size <= 0:
-        raise ValueError("Chunk size must be greater than zero.")
-
-    if overlap < 0 or overlap >= chunk_size:
-        raise ValueError("Overlap must be nonnegative and less than chunk size.")
-    
     words = text.split()
-    chunks: list[str] = []
-    
-    for start in range(0, len(words), chunk_size - overlap):
-        end = start + chunk_size
-        chunks.append(" ".join(words[start:end]))
-
-        if end >= len(words):
-            break
-    
-    return chunks
+    return _create_chunks(words, chunk_size, overlap)
 
 
 def chunk_command(
@@ -165,3 +252,33 @@ def chunk_command(
     print(f"Chunking {len(text)} characters")
     for i, chunk in enumerate(chunked_text, start=1):
         print(f"{i}. {chunk}")
+
+
+def semantic_chunking(
+    text: str,
+    max_chunk_size: int = DEFAULT_MAX_CHUNK_SIZE,
+    overlap: int = DEFAULT_CHUNK_OVERLAP,
+) -> list[str]:
+    """Split text into overlapping chunks based on sentence boundaries."""
+    parts = re.split(r"(?<=[.!?])\s+", text.strip())
+    sentences = [s for s in parts if s]
+    return _create_chunks(sentences, max_chunk_size, overlap)
+
+
+def semantic_chunk_command(
+    text: str,
+    max_chunk_size: int = DEFAULT_MAX_CHUNK_SIZE,
+    overlap: int = DEFAULT_CHUNK_OVERLAP,
+) -> None:
+    """Split text into semantic chunks and display the results."""
+    chunks = semantic_chunking(text, max_chunk_size, overlap)
+    print(f"Semantically chunking {len(text)} characters")
+    for i, chunk in enumerate(chunks, start=1):
+        print(f"{i}. {chunk}")
+
+
+def embed_chunks_command() -> None:
+    """Generate or load document chunk embeddings and display their count."""
+    search_instance = ChunkedSemanticSearch()
+    embeddings = search_instance.load_or_create_chunk_embeddings(load_movies())
+    print(f"Generated {len(embeddings)} chunked embeddings")
