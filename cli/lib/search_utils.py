@@ -35,7 +35,7 @@ class ChunkScore(TypedDict):
     score: float
 
 
-EnhancementMethod = Literal["spell"]
+EnhancementMethod = Literal["spell", "rewrite"]
 
 
 # Movie File Path

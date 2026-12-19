@@ -2,6 +2,32 @@ from .llm_utils import EmptyLLMResponseError, generate_llm_response
 from .search_utils import EnhancementMethod
 
 
+def enhance_query(
+    query: str,
+    method: EnhancementMethod | None = None,
+) -> str:
+    """Apply the requested query enhancement method."""
+    match method:
+        case "spell":
+            return correct_spelling(query)
+        case "rewrite":
+            return rewrite_query(query)
+        case _:
+            return query
+
+
+def _generate_enhanced_query(query: str, prompt: str) -> str:
+    """Generate an enhanced query, falling back to the original if empty."""
+    try:
+        enhanced_query = generate_llm_response(prompt)
+    except EmptyLLMResponseError:
+        return query
+
+    enhanced_query = enhanced_query.removeprefix('"').removesuffix('"').strip()
+
+    return enhanced_query if enhanced_query else query
+
+
 def correct_spelling(query: str) -> str:
     """Correct spelling errors while preserving the original query."""
     prompt = f"""Fix any spelling errors in the user-provided movie search query below.
@@ -11,24 +37,29 @@ If there are no spelling errors, or if you're unsure, output the original query 
 Output only the final query text, nothing else.
 User query: "{query}"
 """
-
-    try:
-        corrected_query = generate_llm_response(prompt)
-    except EmptyLLMResponseError:
-        return query
-
-    corrected_query = corrected_query.removeprefix('"').removesuffix('"').strip()
-
-    return corrected_query if corrected_query else query
+    return _generate_enhanced_query(query, prompt)
 
 
-def enhance_query(
-    query: str,
-    method: EnhancementMethod | None = None,
-) -> str:
-    """Apply the requested query enhancement method."""
-    match method:
-        case "spell":
-            return correct_spelling(query)
-        case _:
-            return query
+def rewrite_query(query: str) -> str:
+    """Rewrite vague movie queries into concise, searchable terms."""
+    prompt = f"""Rewrite the user-provided movie search query below to be more specific and searchable.
+
+Consider:
+- Common movie knowledge (famous actors, popular films)
+- Genre conventions (horror = scary, animation = cartoon)
+- Keep the rewritten query concise (under 10 words)
+- It should be a Google-style search query, specific enough to yield relevant results
+- Don't use boolean logic
+
+Examples:
+- "that bear movie where leo gets attacked" -> "The Revenant Leonardo DiCaprio bear attack"
+- "movie about bear in london with marmalade" -> "Paddington London marmalade"
+- "scary movie with bear from few years ago" -> "bear horror movie 2015-2020"
+
+If you cannot improve the query, output the original unchanged.
+Output only the rewritten query text, nothing else.
+
+User query: "{query}"
+"""
+
+    return _generate_enhanced_query(query, prompt)
