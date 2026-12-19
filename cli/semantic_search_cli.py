@@ -9,13 +9,13 @@ from lib.search_utils import (
 from lib.semantic_search import (
     chunk_command,
     embed_chunks_command,
-    embed_query_text,
-    embed_text,
+    embed_query_command,
+    embed_text_command,
     search_chunked_command,
     semantic_chunk_command,
-    semantic_search,
-    verify_embeddings,
-    verify_model,
+    semantic_search_command,
+    verify_embeddings_command,
+    verify_model_command,
 )
 
 
@@ -23,14 +23,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Semantic Search CLI")
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
-    subparsers.add_parser(
-        "verify", help="Verify that the embedding model is loaded"
-    )
+    subparsers.add_parser("verify", help="Verify that the embedding model is loaded")
 
-    single_embed_text_parser = subparsers.add_parser(
+    embed_text_parser = subparsers.add_parser(
         "embed-text", help="Generate an embedding for a single text"
     )
-    single_embed_text_parser.add_argument("text", type=str, help="Text to embed")
+    embed_text_parser.add_argument("text", type=str, help="Text to embed")
 
     subparsers.add_parser(
         "verify-embeddings", help="Verify that the embeddings are loaded"
@@ -112,15 +110,15 @@ def main() -> None:
 
     match args.command:
         case "verify":
-            verify_model()
+            verify_model_command()
         case "embed-text":
-            embed_text(args.text)
+            embed_text_command(args.text)
         case "verify-embeddings":
-            verify_embeddings()
+            verify_embeddings_command()
         case "embed-query":
-            embed_query_text(args.query)
+            embed_query_command(args.query)
         case "search":
-            semantic_search(args.query, args.limit)
+            semantic_search_command(args.query, args.limit)
         case "chunk":
             chunk_command(args.text, args.chunk_size, args.overlap)
         case "semantic-chunk":

@@ -2,6 +2,7 @@ import json
 import os
 from typing import TypedDict
 
+
 class Movie(TypedDict):
     id: int
     title: str
@@ -25,7 +26,9 @@ class ChunkScore(TypedDict):
 
 
 # Movie File Path
-PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+PROJECT_ROOT = os.path.dirname(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+)
 DATA_PATH = os.path.join(PROJECT_ROOT, "data", "movies.json")
 STOPWORDS_PATH = os.path.join(PROJECT_ROOT, "data", "stopwords.txt")
 
@@ -39,8 +42,6 @@ MOVIE_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "movie_embeddings.npy")
 CHUNK_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "chunk_embeddings.npy")
 CHUNK_METADATA_PATH = os.path.join(CACHE_DIR, "chunk_metadata.json")
 
-# Search Constants
-DEFAULT_LIMIT = 5
 
 # BM25 Constants
 BM25_K1 = 1.5
@@ -53,11 +54,18 @@ DEFAULT_MODEL_NAME = "all-MiniLM-L6-v2"
 DEFAULT_CHUNK_SIZE = 200
 DEFAULT_CHUNK_OVERLAP = 0
 DEFAULT_MAX_CHUNK_SIZE = 4
-DEFAULT_CHUNK_SEARCH_LIMIT = 10
 
 # Chunk Embedding Constants
 EMBEDDING_CHUNK_SIZE = 4
 EMBEDDING_CHUNK_OVERLAP = 1
+
+# Search Constants
+DEFAULT_LIMIT = 5
+DEFAULT_CHUNK_SEARCH_LIMIT = 10
+
+# Hybrid Search Constants
+DEFAULT_RRF_SEARCH_LIMIT = 10
+
 
 def load_movies() -> list[Movie]:
     """Load the movies from the JSON file."""
