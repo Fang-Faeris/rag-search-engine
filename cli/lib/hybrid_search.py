@@ -1,9 +1,13 @@
 from .keyword_search import InvertedIndex
 from .search_utils import (
+    DEFAULT_ALPHA,
     DEFAULT_LIMIT,
     DEFAULT_RRF_SEARCH_LIMIT,
+    HYBRID_CANDIDATE_MULTIPLIER,
+    HybridSearchResult,
     Movie,
     SearchResult,
+    load_movies,
 )
 from .semantic_search import ChunkedSemanticSearch
 
@@ -31,10 +35,64 @@ class HybridSearch:
         return self.index.bm25_search(query, limit)
 
     def weighted_search(
-        self, query: str, alpha: float, limit: int = DEFAULT_LIMIT
-    ) -> list[SearchResult]:
+        self,
+        query: str,
+        alpha: float = DEFAULT_ALPHA,
+        limit: int = DEFAULT_LIMIT,
+    ) -> list[HybridSearchResult]:
         """Combine keyword and semantic scores using a weighted average."""
-        raise NotImplementedError("Weighted hybrid search is not implemented yet.")
+        if not 0 <= alpha <= 1:
+            raise ValueError("Alpha must be between zero and one.")
+
+        if limit < 0:
+            raise ValueError("Limit must be nonnegative.")
+
+        if limit == 0:
+            return []
+        candidate_limit = limit * HYBRID_CANDIDATE_MULTIPLIER
+
+        bm25_results = self._bm25_search(query, candidate_limit)
+        semantic_results = self.semantic_search.search_chunks(query, candidate_limit)
+
+        bm25_scores = normalize_scores([result["score"] for result in bm25_results])
+        semantic_scores = normalize_scores(
+            [result["score"] for result in semantic_results]
+        )
+
+        combined_results: dict[int, HybridSearchResult] = {}
+        for result, score in zip(bm25_results, bm25_scores, strict=True):
+            movie_id = result["id"]
+            combined_results[movie_id] = {
+                **result,
+                "bm25_score": score,
+                "semantic_score": 0.0,
+                "score": 0.0,
+            }
+
+        for result, score in zip(semantic_results, semantic_scores, strict=True):
+            movie_id = result["id"]
+            if movie_id in combined_results:
+                combined_results[movie_id]["semantic_score"] = score
+            else:
+                combined_results[movie_id] = {
+                    **result,
+                    "bm25_score": 0.0,
+                    "semantic_score": score,
+                    "score": 0.0,
+                }
+
+        for result in combined_results.values():
+            result["score"] = hybrid_score(
+                result["bm25_score"], result["semantic_score"], alpha
+            )
+
+        ranked_results = sorted(
+            combined_results.values(),
+            key=lambda result: result["score"],
+            reverse=True,
+        )
+
+        return ranked_results[:limit]
 
     def rrf_search(
         self, query: str, k: int, limit: int = DEFAULT_RRF_SEARCH_LIMIT
@@ -57,9 +115,37 @@ def normalize_scores(scores: list[float]) -> list[float]:
     return [(score - min_score) / (max_score - min_score) for score in scores]
 
 
+def hybrid_score(
+    bm25_score: float,
+    semantic_score: float,
+    alpha: float = DEFAULT_ALPHA,
+) -> float:
+    """Combine normalized keyword and semantic relevance scores."""
+    return alpha * bm25_score + (1 - alpha) * semantic_score
+
+
 def normalize_command(scores: list[float]) -> None:
     """Normalize scores and display the resulting values."""
     normalized_scores = normalize_scores(scores)
 
     for score in normalized_scores:
         print(f"* {score:.4f}")
+
+
+def weighted_search_command(
+    query: str,
+    alpha: float = DEFAULT_ALPHA,
+    limit: int = DEFAULT_LIMIT,
+) -> None:
+    """Perform a weighted hybrid search and display ranked results."""
+    search_instance = HybridSearch(load_movies())
+    results = search_instance.weighted_search(query, alpha, limit)
+
+    for i, result in enumerate(results, start=1):
+        print(f"{i}. {result['title']}")
+        print(f"   Hybrid Score: {result['score']:.3f}")
+        print(
+            f"   BM25: {result['bm25_score']:.3f}, "
+            f"Semantic: {result['semantic_score']:.3f}"
+        )
+        print(f"   {result['description'][:100]}...")

@@ -13,6 +13,11 @@ class SearchResult(Movie):
     score: float
 
 
+class HybridSearchResult(SearchResult):
+    bm25_score: float
+    semantic_score: float
+
+
 class ChunkMetadata(TypedDict):
     movie_idx: int
     chunk_idx: int
@@ -65,6 +70,8 @@ DEFAULT_CHUNK_SEARCH_LIMIT = 10
 
 # Hybrid Search Constants
 DEFAULT_RRF_SEARCH_LIMIT = 10
+DEFAULT_ALPHA = 0.5
+HYBRID_CANDIDATE_MULTIPLIER = 500
 
 
 def load_movies() -> list[Movie]:

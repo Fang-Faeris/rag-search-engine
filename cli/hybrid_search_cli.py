@@ -2,6 +2,11 @@ import argparse
 
 from lib.hybrid_search import (
     normalize_command,
+    weighted_search_command,
+)
+from lib.search_utils import (
+    DEFAULT_ALPHA,
+    DEFAULT_LIMIT,
 )
 
 
@@ -20,11 +25,23 @@ def main() -> None:
         help="Scores to normalize",
     )
 
+    weighted_search_parser = subparsers.add_parser(
+        "weighted-search",
+        help="Performs a keyword and semantic search and normalizes the results to weight together",
+    )
+    weighted_search_parser.add_argument("query", type=str, help="Text to search for")
+    weighted_search_parser.add_argument(
+        "--alpha", type=float, default=DEFAULT_ALPHA, help="Optional alpha paramerer"
+    )
+    weighted_search_parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT)
+
     args = parser.parse_args()
 
     match args.command:
         case "normalize":
             normalize_command(args.scores)
+        case "weighted-search":
+            weighted_search_command(args.query, args.alpha, args.limit)
         case _:
             # Display help when no command is provided.
             parser.print_help()
