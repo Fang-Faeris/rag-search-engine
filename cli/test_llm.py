@@ -36,9 +36,11 @@ def main() -> None:
 
     print(response.choices[0].message.content)
 
-    if response.usage is not None:
-        print(f"Prompt tokens: {response.usage.prompt_tokens}")
-        print(f"Response tokens: {response.usage.completion_tokens}")
+    if response.usage is None:
+        raise RuntimeError("API response has no usage data")
+
+    print(f"Prompt tokens: {response.usage.prompt_tokens}")
+    print(f"Response tokens: {response.usage.completion_tokens}")
 
 
 if __name__ == "__main__":
