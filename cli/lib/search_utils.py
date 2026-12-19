@@ -35,7 +35,12 @@ class ChunkScore(TypedDict):
     score: float
 
 
+class RerankedSearchResult(RRFSearchResult):
+    rerank_score: float
+
+
 EnhancementMethod = Literal["spell", "rewrite", "expand"]
+RerankMethod = Literal["individual"]
 
 
 # Movie File Path
@@ -85,6 +90,10 @@ HYBRID_CANDIDATE_MULTIPLIER = 500
 # LLM Constants
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_LLM_MODEL = "openrouter/free"
+
+# Reranking Constants
+RERANK_CANDIDATE_MULTIPLIER = 5
+RERANK_REQUEST_DELAY = 3
 
 
 def load_movies() -> list[Movie]:

@@ -11,6 +11,7 @@ from lib.search_utils import (
     DEFAULT_LIMIT,
     DEFAULT_RRF_K,
     EnhancementMethod,
+    RerankMethod,
 )
 
 
@@ -35,12 +36,12 @@ def main() -> None:
     )
     weighted_search_parser.add_argument("query", type=str, help="Text to search for")
     weighted_search_parser.add_argument(
-        "--alpha", type=float, default=DEFAULT_ALPHA, help="Optional alpha paramerer"
+        "--alpha", type=float, default=DEFAULT_ALPHA, help="Optional alpha parameter"
     )
     weighted_search_parser.add_argument("--limit", type=int, default=DEFAULT_LIMIT)
 
     rrf_search_parser = subparsers.add_parser(
-        "rrf-search", help="Performs a Reciprical Rank Fusion"
+        "rrf-search", help="Perform reciprocal rank fusion"
     )
     rrf_search_parser.add_argument("query", type=str, help="Text to search for")
     rrf_search_parser.add_argument(
@@ -59,6 +60,12 @@ def main() -> None:
         choices=get_args(EnhancementMethod),
         help="Query enhancement method",
     )
+    rrf_search_parser.add_argument(
+        "--rerank-method",
+        type=str,
+        choices=get_args(RerankMethod),
+        help="Search result reranking method",
+    )
 
     args = parser.parse_args()
 
@@ -73,6 +80,7 @@ def main() -> None:
                 args.k,
                 args.limit,
                 args.enhance,
+                args.rerank_method,
             )
         case _:
             # Display help when no command is provided.

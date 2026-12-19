@@ -1,14 +1,18 @@
 from .keyword_search import InvertedIndex
 from .query_enhancement import enhance_query
+from .reranking import rerank_results
 from .search_utils import (
     DEFAULT_ALPHA,
     DEFAULT_LIMIT,
     DEFAULT_RRF_K,
     DEFAULT_RRF_SEARCH_LIMIT,
     HYBRID_CANDIDATE_MULTIPLIER,
+    RERANK_CANDIDATE_MULTIPLIER,
     EnhancementMethod,
     HybridSearchResult,
     Movie,
+    RerankedSearchResult,
+    RerankMethod,
     RRFSearchResult,
     SearchResult,
     load_movies,
@@ -215,6 +219,7 @@ def rrf_search_command(
     k: int = DEFAULT_RRF_K,
     limit: int = DEFAULT_LIMIT,
     enhance: EnhancementMethod | None = None,
+    rerank_method: RerankMethod | None = None,
 ) -> None:
     """Perform an RRF hybrid search and display ranked results."""
     if enhance is not None:
@@ -224,11 +229,29 @@ def rrf_search_command(
 
         query = enhanced_query
 
-    search_instance = HybridSearch(load_movies())
-    results = search_instance.rrf_search(query, k, limit)
+    search_limit = limit
 
-    for i, result in enumerate(results, start=1):
+    if rerank_method is not None:
+        search_limit *= RERANK_CANDIDATE_MULTIPLIER
+
+    search_instance = HybridSearch(load_movies())
+
+    results: list[RRFSearchResult] | list[RerankedSearchResult]
+    results = search_instance.rrf_search(query, k, search_limit)
+
+    if rerank_method is not None:
+        print(f"Re-ranking top {limit} results using {rerank_method} method...")
+
+        results = rerank_results(query, results, rerank_method)
+
+    print(f"Reciprocal Rank Fusion Results for '{query}' (k={k}):\n")
+
+    for i, result in enumerate(results[:limit], start=1):
         print(f"{i}. {result['title']}")
+
+        if "rerank_score" in result:
+            print(f"   Re-rank Score: {result['rerank_score']:.3f}/10")
+
         print(f"   RRF Score: {result['score']:.3f}")
         print(
             f"   BM25 Rank: {result['bm25_rank']}, "
