@@ -18,6 +18,11 @@ class HybridSearchResult(SearchResult):
     semantic_score: float
 
 
+class RRFSearchResult(SearchResult):
+    bm25_rank: int | None
+    semantic_rank: int | None
+
+
 class ChunkMetadata(TypedDict):
     movie_idx: int
     chunk_idx: int
@@ -69,8 +74,9 @@ DEFAULT_LIMIT = 5
 DEFAULT_CHUNK_SEARCH_LIMIT = 10
 
 # Hybrid Search Constants
-DEFAULT_RRF_SEARCH_LIMIT = 10
 DEFAULT_ALPHA = 0.5
+DEFAULT_RRF_K = 60
+DEFAULT_RRF_SEARCH_LIMIT = 10
 HYBRID_CANDIDATE_MULTIPLIER = 500
 
 

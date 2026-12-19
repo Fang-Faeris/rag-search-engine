@@ -2,10 +2,12 @@ from .keyword_search import InvertedIndex
 from .search_utils import (
     DEFAULT_ALPHA,
     DEFAULT_LIMIT,
+    DEFAULT_RRF_K,
     DEFAULT_RRF_SEARCH_LIMIT,
     HYBRID_CANDIDATE_MULTIPLIER,
     HybridSearchResult,
     Movie,
+    RRFSearchResult,
     SearchResult,
     load_movies,
 )
@@ -30,6 +32,17 @@ class HybridSearch:
             self.index.build(documents)
             self.index.save()
 
+    def _get_candidates(
+        self, query: str, limit: int
+    ) -> tuple[list[SearchResult], list[SearchResult]]:
+        """Retrieve candidate documents from both search engines."""
+        candidate_limit = limit * HYBRID_CANDIDATE_MULTIPLIER
+
+        bm25_results = self._bm25_search(query, candidate_limit)
+        semantic_results = self.semantic_search.search_chunks(query, candidate_limit)
+
+        return bm25_results, semantic_results
+
     def _bm25_search(self, query: str, limit: int) -> list[SearchResult]:
         """Retrieve ranked documents using BM25 keyword search."""
         return self.index.bm25_search(query, limit)
@@ -49,10 +62,8 @@ class HybridSearch:
 
         if limit == 0:
             return []
-        candidate_limit = limit * HYBRID_CANDIDATE_MULTIPLIER
 
-        bm25_results = self._bm25_search(query, candidate_limit)
-        semantic_results = self.semantic_search.search_chunks(query, candidate_limit)
+        bm25_results, semantic_results = self._get_candidates(query, limit)
 
         bm25_scores = normalize_scores([result["score"] for result in bm25_results])
         semantic_scores = normalize_scores(
@@ -95,10 +106,51 @@ class HybridSearch:
         return ranked_results[:limit]
 
     def rrf_search(
-        self, query: str, k: int, limit: int = DEFAULT_RRF_SEARCH_LIMIT
-    ) -> list[SearchResult]:
+        self, query: str, k: int = DEFAULT_RRF_K, limit: int = DEFAULT_RRF_SEARCH_LIMIT
+    ) -> list[RRFSearchResult]:
         """Combine keyword and semantic rankings using reciprocal rank fusion."""
-        raise NotImplementedError("RRF hybrid search is not implemented yet.")
+        if k < 0:
+            raise ValueError("K must be nonnegative.")
+        if limit < 0:
+            raise ValueError("Limit must be nonnegative.")
+
+        if limit == 0:
+            return []
+
+        bm25_results, semantic_results = self._get_candidates(query, limit)
+        combined_results: dict[int, RRFSearchResult] = {}
+
+        for rank, result in enumerate(bm25_results, start=1):
+            movie_id = result["id"]
+
+            combined_results[movie_id] = {
+                **result,
+                "bm25_rank": rank,
+                "semantic_rank": None,
+                "score": rrf_score(rank, k),
+            }
+
+        for rank, result in enumerate(semantic_results, start=1):
+            movie_id = result["id"]
+
+            if movie_id in combined_results:
+                combined_results[movie_id]["semantic_rank"] = rank
+                combined_results[movie_id]["score"] += rrf_score(rank, k)
+            else:
+                combined_results[movie_id] = {
+                    **result,
+                    "bm25_rank": None,
+                    "semantic_rank": rank,
+                    "score": rrf_score(rank, k),
+                }
+
+        ranked_results = sorted(
+            combined_results.values(),
+            key=lambda result: result["score"],
+            reverse=True,
+        )
+
+        return ranked_results[:limit]
 
 
 def normalize_scores(scores: list[float]) -> list[float]:
@@ -122,6 +174,11 @@ def hybrid_score(
 ) -> float:
     """Combine normalized keyword and semantic relevance scores."""
     return alpha * bm25_score + (1 - alpha) * semantic_score
+
+
+def rrf_score(rank: int, k: int = DEFAULT_RRF_K) -> float:
+    """Calculate the reciprocal rank contribution."""
+    return 1 / (k + rank)
 
 
 def normalize_command(scores: list[float]) -> None:
@@ -149,3 +206,23 @@ def weighted_search_command(
             f"Semantic: {result['semantic_score']:.3f}"
         )
         print(f"   {result['description'][:100]}...")
+
+
+def rrf_search_command(
+    query: str,
+    k: int = DEFAULT_RRF_K,
+    limit: int = DEFAULT_LIMIT,
+) -> None:
+    """Perform an RRF hybrid search and display ranked results."""
+    search_instance = HybridSearch(load_movies())
+    results = search_instance.rrf_search(query, k, limit)
+
+    for i, result in enumerate(results, start=1):
+        print(f"{i}. {result['title']}")
+        print(f"   RRF Score: {result['score']:.3f}")
+        print(
+            f"   BM25 Rank: {result['bm25_rank']}, "
+            f"Semantic Rank: {result['semantic_rank']}"
+        )
+        print(f"   {result['description'][:100]}...")
+        print()
