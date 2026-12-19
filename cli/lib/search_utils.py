@@ -1,6 +1,6 @@
 import json
 import os
-from typing import Literal, TypedDict
+from typing import Literal, NotRequired, TypedDict
 
 
 class Movie(TypedDict):
@@ -36,11 +36,12 @@ class ChunkScore(TypedDict):
 
 
 class RerankedSearchResult(RRFSearchResult):
-    rerank_score: float
+    rerank_score: NotRequired[float]
+    rerank_rank: NotRequired[int]
 
 
 EnhancementMethod = Literal["spell", "rewrite", "expand"]
-RerankMethod = Literal["individual"]
+RerankMethod = Literal["individual", "batch"]
 
 
 # Movie File Path

@@ -251,6 +251,8 @@ def rrf_search_command(
 
         if "rerank_score" in result:
             print(f"   Re-rank Score: {result['rerank_score']:.3f}/10")
+        if "rerank_rank" in result:
+            print(f"   Re-rank Rank: {result['rerank_rank']}")
 
         print(f"   RRF Score: {result['score']:.3f}")
         print(
