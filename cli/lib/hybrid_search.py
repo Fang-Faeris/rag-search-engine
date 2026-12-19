@@ -1,10 +1,12 @@
 from .keyword_search import InvertedIndex
+from .query_enhancement import enhance_query
 from .search_utils import (
     DEFAULT_ALPHA,
     DEFAULT_LIMIT,
     DEFAULT_RRF_K,
     DEFAULT_RRF_SEARCH_LIMIT,
     HYBRID_CANDIDATE_MULTIPLIER,
+    EnhancementMethod,
     HybridSearchResult,
     Movie,
     RRFSearchResult,
@@ -212,8 +214,16 @@ def rrf_search_command(
     query: str,
     k: int = DEFAULT_RRF_K,
     limit: int = DEFAULT_LIMIT,
+    enhance: EnhancementMethod | None = None,
 ) -> None:
     """Perform an RRF hybrid search and display ranked results."""
+    if enhance is not None:
+        enhanced_query = enhance_query(query, enhance)
+
+        print(f"Enhanced query ({enhance}): '{query}' -> '{enhanced_query}'\n")
+
+        query = enhanced_query
+
     search_instance = HybridSearch(load_movies())
     results = search_instance.rrf_search(query, k, limit)
 

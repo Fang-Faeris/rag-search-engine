@@ -1,4 +1,5 @@
 import argparse
+from typing import get_args
 
 from lib.hybrid_search import (
     normalize_command,
@@ -9,6 +10,7 @@ from lib.search_utils import (
     DEFAULT_ALPHA,
     DEFAULT_LIMIT,
     DEFAULT_RRF_K,
+    EnhancementMethod,
 )
 
 
@@ -51,6 +53,12 @@ def main() -> None:
     rrf_search_parser.add_argument(
         "--limit", type=int, default=DEFAULT_LIMIT, help="How many results to print"
     )
+    rrf_search_parser.add_argument(
+        "--enhance",
+        type=str,
+        choices=get_args(EnhancementMethod),
+        help="Query enhancement method",
+    )
 
     args = parser.parse_args()
 
@@ -60,7 +68,12 @@ def main() -> None:
         case "weighted-search":
             weighted_search_command(args.query, args.alpha, args.limit)
         case "rrf-search":
-            rrf_search_command(args.query, args.k, args.limit)
+            rrf_search_command(
+                args.query,
+                args.k,
+                args.limit,
+                args.enhance,
+            )
         case _:
             # Display help when no command is provided.
             parser.print_help()

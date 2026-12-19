@@ -1,6 +1,6 @@
 import json
 import os
-from typing import TypedDict
+from typing import Literal, TypedDict
 
 
 class Movie(TypedDict):
@@ -33,6 +33,9 @@ class ChunkScore(TypedDict):
     chunk_idx: int
     movie_idx: int
     score: float
+
+
+EnhancementMethod = Literal["spell"]
 
 
 # Movie File Path
@@ -78,6 +81,10 @@ DEFAULT_ALPHA = 0.5
 DEFAULT_RRF_K = 60
 DEFAULT_RRF_SEARCH_LIMIT = 10
 HYBRID_CANDIDATE_MULTIPLIER = 500
+
+# LLM Constants
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+DEFAULT_LLM_MODEL = "openrouter/free"
 
 
 def load_movies() -> list[Movie]:
