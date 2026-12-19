@@ -12,6 +12,8 @@ def enhance_query(
             return correct_spelling(query)
         case "rewrite":
             return rewrite_query(query)
+        case "expand":
+            return expand_query(query)
         case _:
             return query
 
@@ -63,3 +65,28 @@ User query: "{query}"
 """
 
     return _generate_enhanced_query(query, prompt)
+
+
+def expand_query(query: str) -> str:
+    """Expand a movie search query with relevant terms and synonyms."""
+    prompt = f"""Expand the user-provided movie search query below with related terms.
+
+Add synonyms and related concepts that might appear in movie descriptions.
+Keep expansions relevant and focused.
+Do not repeat terms from the original query.
+Output only the additional terms; they will be appended to the original query.
+
+Examples:
+- "scary bear movie" -> "horror grizzly terrifying film"
+- "action movie with bear" -> "thriller chase fight adventure"
+- "comedy with bear" -> "funny humor lighthearted"
+
+User query: "{query}"
+"""
+
+    additional_terms = _generate_enhanced_query(query, prompt)
+
+    if additional_terms == query:
+        return query
+
+    return f"{query} {additional_terms}"
