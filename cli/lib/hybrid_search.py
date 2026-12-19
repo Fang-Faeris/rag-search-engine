@@ -41,3 +41,25 @@ class HybridSearch:
     ) -> list[SearchResult]:
         """Combine keyword and semantic rankings using reciprocal rank fusion."""
         raise NotImplementedError("RRF hybrid search is not implemented yet.")
+
+
+def normalize_scores(scores: list[float]) -> list[float]:
+    """Normalize scores to a range between zero and one."""
+    if not scores:
+        return []
+
+    min_score = min(scores)
+    max_score = max(scores)
+
+    if min_score == max_score:
+        return [1.0 for _ in scores]
+
+    return [(score - min_score) / (max_score - min_score) for score in scores]
+
+
+def normalize_command(scores: list[float]) -> None:
+    """Normalize scores and display the resulting values."""
+    normalized_scores = normalize_scores(scores)
+
+    for score in normalized_scores:
+        print(f"* {score:.4f}")
