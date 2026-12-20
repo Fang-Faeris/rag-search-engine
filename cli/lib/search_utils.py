@@ -41,6 +41,11 @@ class RerankedSearchResult(RRFSearchResult):
     cross_encoder_score: NotRequired[float]
 
 
+class EvaluationTestCase(TypedDict):
+    query: str
+    relevant_docs: list[str]
+
+
 EnhancementMethod = Literal["spell", "rewrite", "expand"]
 RerankMethod = Literal["individual", "batch", "cross_encoder"]
 
@@ -61,6 +66,7 @@ DOC_LENGTHS_PATH = os.path.join(CACHE_DIR, "doc_lengths.pkl")
 MOVIE_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "movie_embeddings.npy")
 CHUNK_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "chunk_embeddings.npy")
 CHUNK_METADATA_PATH = os.path.join(CACHE_DIR, "chunk_metadata.json")
+GOLDEN_DATASET_PATH = os.path.join(PROJECT_ROOT, "data", "golden_dataset.json")
 
 
 # BM25 Constants
@@ -110,3 +116,11 @@ def load_stopwords() -> list[str]:
     """Load stopwords from the text file."""
     with open(STOPWORDS_PATH, "r", encoding="utf-8") as file:
         return file.read().splitlines()
+
+
+def load_golden_dataset() -> list[EvaluationTestCase]:
+    """Load evaluation test cases from the golden dataset."""
+    with open(GOLDEN_DATASET_PATH, "r", encoding="utf-8") as file:
+        data = json.load(file)
+
+    return data["test_cases"]
