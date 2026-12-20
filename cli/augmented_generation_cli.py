@@ -1,6 +1,10 @@
 import argparse
 
-from lib.augmented_generation import rag_command, summarize_command
+from lib.augmented_generation import (
+    citations_command,
+    rag_command,
+    summarize_command,
+)
 from lib.search_utils import DEFAULT_LIMIT
 
 
@@ -42,6 +46,24 @@ def main() -> None:
         help="Number of search results to summarize",
     )
 
+    citations_parser = subparsers.add_parser(
+        "citations",
+        help="Generate an answer with source citations",
+    )
+
+    citations_parser.add_argument(
+        "query",
+        type=str,
+        help="Search query for citation-aware generation",
+    )
+
+    citations_parser.add_argument(
+        "--limit",
+        type=int,
+        default=DEFAULT_LIMIT,
+        help="Number of search results to use as sources",
+    )
+
     args = parser.parse_args()
 
     match args.command:
@@ -49,6 +71,8 @@ def main() -> None:
             rag_command(args.query)
         case "summarize":
             summarize_command(args.query, args.limit)
+        case "citations":
+            citations_command(args.query, args.limit)
         case _:
             parser.print_help()
 

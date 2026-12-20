@@ -63,7 +63,7 @@ def format_documents(
 ) -> str:
     """Format retrieved documents for inclusion in an LLM prompt."""
     return "\n\n".join(
-        f"{i}. {movie['title']}\n{movie['description']}"
+        f"[{i}] {movie['title']}\n{movie['description']}"
         for i, movie in enumerate(results, start=1)
     )
 
@@ -108,6 +108,50 @@ information from multiple sources:"""
     }
 
 
+def generate_cited_response(
+    query: str,
+    limit: int = DEFAULT_LIMIT,
+) -> RAGResult:
+    """Generate an answer with citations to retrieved documents."""
+    results = retrieve_documents(query, limit)
+    docs = format_documents(results)
+
+    prompt = f"""Answer the query below and give information based on
+the provided documents.
+
+The answer should be tailored to users of Webflyx, a movie
+streaming service.
+
+If not enough information is available to provide a good answer,
+say so, but give the best answer possible while citing the
+sources available.
+
+Query: {query}
+
+Documents:
+{docs}
+
+Instructions:
+- Provide a comprehensive answer that addresses the query.
+- Cite sources in the format [1], [2], etc. when referencing information.
+- Use the document numbers provided above.
+- Only cite documents that support the associated information.
+- Do not invent sources or citation numbers.
+- If sources disagree, mention the different viewpoints.
+- If the answer isn't in the provided documents, say
+  "I don't have enough information".
+- Be direct and informative.
+
+Answer:"""
+
+    response = generate_llm_response(prompt)
+
+    return {
+        "results": results,
+        "response": response,
+    }
+
+
 def display_generated_response(
     result: RAGResult,
     heading: str,
@@ -137,3 +181,13 @@ def summarize_command(
     summary_result = generate_summary(query, limit)
 
     display_generated_response(summary_result, "LLM Summary")
+
+
+def citations_command(
+    query: str,
+    limit: int = DEFAULT_LIMIT,
+) -> None:
+    """Generate and display an answer with source citations."""
+    cited_result = generate_cited_response(query, limit)
+
+    display_generated_response(cited_result, "LLM Answer")
