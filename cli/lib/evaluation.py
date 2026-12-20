@@ -44,6 +44,16 @@ def recall_at_k(
     return count / total_relevant
 
 
+def f1_score(
+    precision: float,
+    recall: float,
+) -> float:
+    """Calculate the harmonic mean of precision and recall."""
+    if precision == 0 or recall == 0:
+        return 0.0
+    return 2 * (precision * recall) / (precision + recall)
+
+
 def evaluate_search(
     limit: int = DEFAULT_LIMIT,
 ) -> list[EvaluationResult]:
@@ -80,6 +90,8 @@ def evaluate_search(
             limit,
         )
 
+        f1 = f1_score(precision, recall)
+
         evaluation_results.append(
             {
                 "query": query,
@@ -87,6 +99,7 @@ def evaluate_search(
                 "relevant_docs": test_case["relevant_docs"],
                 "precision": precision,
                 "recall": recall,
+                "f1_score": f1,
             }
         )
 
@@ -103,6 +116,7 @@ def evaluation_command(limit: int = DEFAULT_LIMIT) -> None:
         print(f"- Query: {result['query']}")
         print(f"  - Precision@{limit}: {result['precision']:.4f}")
         print(f"  - Recall@{limit}: {result['recall']:.4f}")
+        print(f"  - F1 Score: {result['f1_score']:.4f}")
         print(f"  - Retrieved: {', '.join(result['retrieved_docs'])}")
         print(f"  - Relevant: {', '.join(result['relevant_docs'])}")
         print()

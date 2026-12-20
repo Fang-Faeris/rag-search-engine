@@ -52,6 +52,7 @@ class EvaluationResult(TypedDict):
     relevant_docs: list[str]
     precision: float
     recall: float
+    f1_score: float
 
 
 EnhancementMethod = Literal["spell", "rewrite", "expand"]
