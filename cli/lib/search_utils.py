@@ -55,6 +55,11 @@ class EvaluationResult(TypedDict):
     f1_score: float
 
 
+class RAGResult(TypedDict):
+    results: list[RRFSearchResult]
+    response: str
+
+
 EnhancementMethod = Literal["spell", "rewrite", "expand"]
 RerankMethod = Literal["individual", "batch", "cross_encoder"]
 
