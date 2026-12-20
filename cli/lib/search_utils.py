@@ -46,6 +46,14 @@ class EvaluationTestCase(TypedDict):
     relevant_docs: list[str]
 
 
+class EvaluationResult(TypedDict):
+    query: str
+    retrieved_docs: list[str]
+    relevant_docs: list[str]
+    precision: float
+    recall: float
+
+
 EnhancementMethod = Literal["spell", "rewrite", "expand"]
 RerankMethod = Literal["individual", "batch", "cross_encoder"]
 
