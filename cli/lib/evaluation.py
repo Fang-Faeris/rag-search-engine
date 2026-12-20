@@ -35,11 +35,11 @@ def recall_at_k(
     k: int,
 ) -> float:
     """Calculate recall at k for retrieved documents."""
+    count = relevant_count(retrieved_docs, relevant_docs, k)
     total_relevant = len(relevant_docs)
+
     if total_relevant == 0:
         return 0.0
-
-    count = relevant_count(retrieved_docs, relevant_docs, k)
 
     return count / total_relevant
 
