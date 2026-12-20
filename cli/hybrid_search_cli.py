@@ -1,4 +1,5 @@
 import argparse
+import logging
 from typing import get_args
 
 from lib.hybrid_search import (
@@ -17,7 +18,15 @@ from lib.search_utils import (
 
 def main() -> None:
     """Parse and execute hybrid search commands."""
+    logging.basicConfig(
+        level=logging.WARNING,
+        format="[%(levelname)s] %(message)s",
+    )
+
+    logging.getLogger("lib.hybrid_search").setLevel(logging.DEBUG)
+
     parser = argparse.ArgumentParser(description="Hybrid Search CLI")
+
     subparsers = parser.add_subparsers(dest="command", help="Available commands")
 
     normalize_parser = subparsers.add_parser(
