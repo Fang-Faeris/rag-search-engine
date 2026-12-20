@@ -1,6 +1,7 @@
 import argparse
 
-from lib.augmented_generation import rag_command
+from lib.augmented_generation import rag_command, summarize_command
+from lib.search_utils import DEFAULT_LIMIT
 
 
 def main() -> None:
@@ -23,11 +24,31 @@ def main() -> None:
         help="Search query for RAG",
     )
 
+    summarize_parser = subparsers.add_parser(
+        "summarize",
+        help="Summarize information from multiple search results",
+    )
+
+    summarize_parser.add_argument(
+        "query",
+        type=str,
+        help="Search query for summarization",
+    )
+
+    summarize_parser.add_argument(
+        "--limit",
+        type=int,
+        default=DEFAULT_LIMIT,
+        help="Number of search results to summarize",
+    )
+
     args = parser.parse_args()
 
     match args.command:
         case "rag":
             rag_command(args.query)
+        case "summarize":
+            summarize_command(args.query, args.limit)
         case _:
             parser.print_help()
 
