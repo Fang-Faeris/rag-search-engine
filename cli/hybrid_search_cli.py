@@ -75,6 +75,11 @@ def main() -> None:
         choices=get_args(RerankMethod),
         help="Search result reranking method",
     )
+    rrf_search_parser.add_argument(
+        "--evaluate",
+        action="store_true",
+        help="Evaluate search result relevance using an LLM",
+    )
 
     args = parser.parse_args()
 
@@ -90,6 +95,7 @@ def main() -> None:
                 args.limit,
                 args.enhance,
                 args.rerank_method,
+                args.evaluate,
             )
         case _:
             # Display help when no command is provided.

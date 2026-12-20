@@ -1,6 +1,7 @@
 import logging
 
 from .keyword_search import InvertedIndex
+from .llm_evaluation import evaluate_results
 from .query_enhancement import enhance_query
 from .reranking import rerank_results
 from .search_utils import (
@@ -266,8 +267,10 @@ def rrf_search_command(
     limit: int = DEFAULT_LIMIT,
     enhance: EnhancementMethod | None = None,
     rerank_method: RerankMethod | None = None,
+    evaluate: bool = False,
 ) -> None:
     """Perform an RRF hybrid search and display ranked results."""
+    original_query = query
 
     logger.debug("Original query: %s", query)
 
@@ -299,11 +302,13 @@ def rrf_search_command(
 
         log_search_results("Reranked search results", results)
 
-    log_search_results("Final search results", results[:limit])
+    final_results = results[:limit]
+
+    log_search_results("Final search results", final_results)
 
     print(f"Reciprocal Rank Fusion Results for '{query}' (k={k}):\n")
 
-    for i, result in enumerate(results[:limit], start=1):
+    for i, result in enumerate(final_results, start=1):
         print(f"{i}. {result['title']}")
 
         if "rerank_score" in result:
@@ -320,3 +325,12 @@ def rrf_search_command(
         )
         print(f"   {result['description'][:100]}...")
         print()
+
+    if evaluate:
+        scores = evaluate_results(original_query, final_results)
+
+        for i, (result, score) in enumerate(
+            zip(final_results, scores, strict=True),
+            start=1,
+        ):
+            print(f"{i}. {result['title']}: {score}/3")
