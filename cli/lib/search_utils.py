@@ -50,12 +50,14 @@ EnhancementMethod = Literal["spell", "rewrite", "expand"]
 RerankMethod = Literal["individual", "batch", "cross_encoder"]
 
 
-# Movie File Path
+# Data Directory and File Paths
 PROJECT_ROOT = os.path.dirname(
     os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 )
+
 DATA_PATH = os.path.join(PROJECT_ROOT, "data", "movies.json")
 STOPWORDS_PATH = os.path.join(PROJECT_ROOT, "data", "stopwords.txt")
+GOLDEN_DATASET_PATH = os.path.join(PROJECT_ROOT, "data", "golden_dataset.json")
 
 # Cache Directory and File Paths
 CACHE_DIR = os.path.join(PROJECT_ROOT, "cache")
@@ -66,7 +68,6 @@ DOC_LENGTHS_PATH = os.path.join(CACHE_DIR, "doc_lengths.pkl")
 MOVIE_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "movie_embeddings.npy")
 CHUNK_EMBEDDINGS_PATH = os.path.join(CACHE_DIR, "chunk_embeddings.npy")
 CHUNK_METADATA_PATH = os.path.join(CACHE_DIR, "chunk_metadata.json")
-GOLDEN_DATASET_PATH = os.path.join(PROJECT_ROOT, "data", "golden_dataset.json")
 
 
 # BM25 Constants
