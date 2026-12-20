@@ -1,3 +1,5 @@
+from collections.abc import Callable
+
 from .hybrid_search import HybridSearch
 from .llm_utils import generate_llm_response
 from .search_utils import (
@@ -7,38 +9,6 @@ from .search_utils import (
     RRFSearchResult,
     load_movies,
 )
-
-
-def generate_rag_response(
-    query: str,
-    limit: int = DEFAULT_LIMIT,
-) -> RAGResult:
-    """Generate a context-aware answer using retrieved documents."""
-    results = retrieve_documents(query, limit)
-    docs = format_documents(results)
-
-    prompt = f"""You are a RAG agent for Webflyx, a movie streaming service.
-
-Your task is to provide a natural-language answer to the user's query
-based on documents retrieved during search.
-
-Provide a comprehensive answer that addresses the user's query.
-Ground your answer in the provided documents.
-If the documents contain insufficient information, acknowledge that limitation.
-
-Query: {query}
-
-Documents:
-{docs}
-
-Answer:"""
-
-    response = generate_llm_response(prompt)
-
-    return {
-        "results": results,
-        "response": response,
-    }
 
 
 def retrieve_documents(
@@ -68,15 +38,28 @@ def format_documents(
     )
 
 
-def generate_summary(
-    query: str,
-    limit: int = DEFAULT_LIMIT,
-) -> RAGResult:
-    """Synthesize information from multiple retrieved documents."""
-    results = retrieve_documents(query, limit)
-    docs = format_documents(results)
+def build_rag_prompt(query: str, docs: str) -> str:
+    """Build a prompt for retrieval-augmented generation."""
+    return f"""You are a RAG agent for Webflyx, a movie streaming service.
 
-    prompt = f"""Provide information useful to the query below by
+Your task is to provide a natural-language answer to the user's query
+based on documents retrieved during search.
+
+Provide a comprehensive answer that addresses the user's query.
+Ground your answer in the provided documents.
+If the documents contain insufficient information, acknowledge that limitation.
+
+Query: {query}
+
+Documents:
+{docs}
+
+Answer:"""
+
+
+def build_summary_prompt(query: str, docs: str) -> str:
+    """Build a prompt for multi-document summarization."""
+    return f"""Provide information useful to the query below by
 synthesizing data from multiple search results in detail.
 
 The goal is to provide comprehensive information so that users
@@ -100,23 +83,10 @@ Search results:
 Provide a comprehensive 3-4 sentence answer that combines
 information from multiple sources:"""
 
-    response = generate_llm_response(prompt)
 
-    return {
-        "results": results,
-        "response": response,
-    }
-
-
-def generate_cited_response(
-    query: str,
-    limit: int = DEFAULT_LIMIT,
-) -> RAGResult:
-    """Generate an answer with citations to retrieved documents."""
-    results = retrieve_documents(query, limit)
-    docs = format_documents(results)
-
-    prompt = f"""Answer the query below and give information based on
+def build_citations_prompt(query: str, docs: str) -> str:
+    """Build a prompt for citation-aware answer generation."""
+    return f"""Answer the query below and give information based on
 the provided documents.
 
 The answer should be tailored to users of Webflyx, a movie
@@ -144,6 +114,39 @@ Instructions:
 
 Answer:"""
 
+
+def build_question_prompt(question: str, docs: str) -> str:
+    """Build a prompt for conversational question answering."""
+    return f"""Answer the user's question based on the provided
+movies that are available on Webflyx, a streaming service.
+
+Question: {question}
+
+Documents:
+{docs}
+
+Instructions:
+- Answer questions directly and concisely.
+- Be casual and conversational.
+- Avoid exaggerated or overly promotional language.
+- Talk like a normal person would in a chat conversation.
+- Ground your answer in the provided documents.
+- If the documents contain insufficient information,
+  acknowledge that limitation.
+
+Answer:"""
+
+
+def generate_response(
+    query: str,
+    prompt_builder: Callable[[str, str], str],
+    limit: int = DEFAULT_LIMIT,
+) -> RAGResult:
+    """Generate an LLM response using retrieved documents."""
+    results = retrieve_documents(query, limit)
+    docs = format_documents(results)
+
+    prompt = prompt_builder(query, docs)
     response = generate_llm_response(prompt)
 
     return {
@@ -166,28 +169,61 @@ def display_generated_response(
     print(result["response"])
 
 
-def rag_command(query: str) -> None:
-    """Perform retrieval-augmented generation and display the results."""
-    rag_result = generate_rag_response(query)
+def generation_command(
+    query: str,
+    prompt_builder: Callable[[str, str], str],
+    heading: str,
+    limit: int = DEFAULT_LIMIT,
+) -> None:
+    """Generate and display a response using the specified prompt."""
+    result = generate_response(query, prompt_builder, limit)
 
-    display_generated_response(rag_result, "RAG Response")
+    display_generated_response(result, heading)
+
+
+def rag_command(query: str) -> None:
+    """Perform retrieval-augmented generation."""
+    generation_command(
+        query,
+        build_rag_prompt,
+        "RAG Response",
+    )
 
 
 def summarize_command(
     query: str,
     limit: int = DEFAULT_LIMIT,
 ) -> None:
-    """Summarize retrieved documents and display the results."""
-    summary_result = generate_summary(query, limit)
-
-    display_generated_response(summary_result, "LLM Summary")
+    """Summarize retrieved documents."""
+    generation_command(
+        query,
+        build_summary_prompt,
+        "LLM Summary",
+        limit,
+    )
 
 
 def citations_command(
     query: str,
     limit: int = DEFAULT_LIMIT,
 ) -> None:
-    """Generate and display an answer with source citations."""
-    cited_result = generate_cited_response(query, limit)
+    """Generate an answer with source citations."""
+    generation_command(
+        query,
+        build_citations_prompt,
+        "LLM Answer",
+        limit,
+    )
 
-    display_generated_response(cited_result, "LLM Answer")
+
+def question_command(
+    question: str,
+    limit: int = DEFAULT_LIMIT,
+) -> None:
+    """Generate a conversational answer to a question."""
+    generation_command(
+        question,
+        build_question_prompt,
+        "Answer",
+        limit,
+    )
