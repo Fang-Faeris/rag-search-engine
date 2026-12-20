@@ -1,8 +1,11 @@
 import json
 from time import sleep
 
+from sentence_transformers import CrossEncoder
+
 from .llm_utils import generate_llm_response
 from .search_utils import (
+    DEFAULT_CROSS_ENCODER_MODEL,
     RERANK_REQUEST_DELAY,
     RerankedSearchResult,
     RerankMethod,
@@ -132,6 +135,37 @@ Ranking:"""
     )
 
 
+def rerank_cross_encoder(
+    query: str,
+    results: list[RRFSearchResult],
+) -> list[RerankedSearchResult]:
+    """Rerank search results using a cross-encoder model."""
+    if not results:
+        return []
+
+    pairs = [[query, f"{movie['title']} - {movie['description']}"] for movie in results]
+
+    cross_encoder = CrossEncoder(DEFAULT_CROSS_ENCODER_MODEL)
+
+    scores = cross_encoder.predict(pairs)
+
+    reranked_results: list[RerankedSearchResult] = []
+
+    for movie, score in zip(results, scores, strict=True):
+        reranked_results.append(
+            {
+                **movie,
+                "cross_encoder_score": float(score),
+            }
+        )
+
+    return sorted(
+        reranked_results,
+        key=lambda result: result["cross_encoder_score"],
+        reverse=True,
+    )
+
+
 def rerank_results(
     query: str,
     results: list[RRFSearchResult],
@@ -143,5 +177,7 @@ def rerank_results(
             return rerank_individual(query, results)
         case "batch":
             return rerank_batch(query, results)
+        case "cross_encoder":
+            return rerank_cross_encoder(query, results)
         case _:
             raise ValueError(f"Unsupported reranking method: {method}")

@@ -240,7 +240,7 @@ def rrf_search_command(
     results = search_instance.rrf_search(query, k, search_limit)
 
     if rerank_method is not None:
-        print(f"Re-ranking top {limit} results using {rerank_method} method...")
+        print(f"Re-ranking top {len(results)} results using {rerank_method} method...")
 
         results = rerank_results(query, results, rerank_method)
 
@@ -253,6 +253,8 @@ def rrf_search_command(
             print(f"   Re-rank Score: {result['rerank_score']:.3f}/10")
         if "rerank_rank" in result:
             print(f"   Re-rank Rank: {result['rerank_rank']}")
+        if "cross_encoder_score" in result:
+            print(f"   Cross Encoder Score: {result['cross_encoder_score']:.3f}")
 
         print(f"   RRF Score: {result['score']:.3f}")
         print(

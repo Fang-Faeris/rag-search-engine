@@ -38,10 +38,11 @@ class ChunkScore(TypedDict):
 class RerankedSearchResult(RRFSearchResult):
     rerank_score: NotRequired[float]
     rerank_rank: NotRequired[int]
+    cross_encoder_score: NotRequired[float]
 
 
 EnhancementMethod = Literal["spell", "rewrite", "expand"]
-RerankMethod = Literal["individual", "batch"]
+RerankMethod = Literal["individual", "batch", "cross_encoder"]
 
 
 # Movie File Path
@@ -95,6 +96,7 @@ DEFAULT_LLM_MODEL = "openrouter/free"
 # Reranking Constants
 RERANK_CANDIDATE_MULTIPLIER = 5
 RERANK_REQUEST_DELAY = 3
+DEFAULT_CROSS_ENCODER_MODEL = "cross-encoder/ms-marco-TinyBERT-L2-v2"
 
 
 def load_movies() -> list[Movie]:
