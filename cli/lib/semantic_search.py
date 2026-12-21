@@ -1,10 +1,8 @@
 import json
 import os
 import re
-from typing import Any
 
 import numpy as np
-from numpy.typing import NDArray
 from sentence_transformers import SentenceTransformer
 
 from .search_utils import (
@@ -22,12 +20,11 @@ from .search_utils import (
     MOVIE_EMBEDDINGS_PATH,
     ChunkMetadata,
     ChunkScore,
+    EmbeddingArray,
     Movie,
     SearchResult,
     load_movies,
 )
-
-EmbeddingArray = NDArray[Any]
 
 
 class SemanticSearch:

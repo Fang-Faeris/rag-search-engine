@@ -1,6 +1,10 @@
 import json
 import os
-from typing import Literal, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
+
+from numpy.typing import NDArray
+
+EmbeddingArray = NDArray[Any]
 
 
 class Movie(TypedDict):
@@ -113,6 +117,7 @@ HYBRID_CANDIDATE_MULTIPLIER = 500
 # LLM Constants
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_LLM_MODEL = "openrouter/free"
+DEFAULT_CLIP_MODEL_NAME = "clip-ViT-B-32"
 
 # Reranking Constants
 RERANK_CANDIDATE_MULTIPLIER = 5
