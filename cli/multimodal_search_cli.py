@@ -1,6 +1,6 @@
 import argparse
 
-from lib.multimodal_search import verify_image_embedding
+from lib.multimodal_search import image_search_command, verify_image_embedding
 
 
 def main() -> None:
@@ -22,11 +22,29 @@ def main() -> None:
         help="Path to the image file",
     )
 
+    image_search_parser = subparsers.add_parser(
+        "image-search",
+        help="Search movies using an image",
+    )
+
+    image_search_parser.add_argument(
+        "image_path",
+        type=str,
+        help="Path to the image file",
+    )
+
     args = parser.parse_args()
 
     match args.command:
         case "verify-image-embedding":
             verify_image_embedding(args.image_path)
+        case "image-search":
+            results = image_search_command(args.image_path)
+
+            for i, result in enumerate(results, start=1):
+                print(f"{i}. {result['title']} (similarity: {result['score']:.3f})")
+                print(f"   {result['description'][:100]}...")
+                print()
         case _:
             parser.print_help()
 
